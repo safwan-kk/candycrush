@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Candy Crush Clone</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #222;
+      font-family: Arial, sans-serif;
+      color: #fff;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #score {
+      margin-bottom: 20px;
+      font-size: 20px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      grid-template-rows: repeat(8, 60px);
+      gap: 2px;
+      justify-content: center;
+      margin: auto;
+    }
+
+    .candy {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      cursor: pointer;
+    }
+
+    /* Candy colors/images */
+    .red { background-color: #e74c3c; }
+    .yellow { background-color: #f1c40f; }
+    .green { background-color: #2ecc71; }
+    .blue { background-color: #3498db; }
+    .purple { background-color: #9b59b6; }
+    .orange { background-color: #e67e22; }
+  </style>
+</head>
+<body>
+
+  <h1>Candy Crush Clone</h1>
+  <div id="score">Score: 0</div>
+  <div id="board"></div>
+
+  <script>
+    const board = document.getElementById("board");
+    const scoreDisplay = document.getElementById("score");
+    const width = 8;
+    const candies = ["red", "yellow", "green", "blue", "purple", "orange"];
+    let squares = [];
+    let score = 0;
+
+    // Create Board
+    function createBoard() {
+      for (let i = 0; i < width * width; i++) {
+        const square = document.createElement("div");
+        square.setAttribute("draggable", true);
+        square.setAttribute("id", i);
+        const randomColor = candies[Math.floor(Math.random() * candies.length)];
+        square.className = "candy " + randomColor;
+        board.appendChild(square);
+        squares.push(square);
+      }
+    }
+
+    createBoard();
+
+    let colorBeingDragged, colorBeingReplaced;
+    let squareIdBeingDragged, squareIdBeingReplaced;
+
+    // Drag events
+    squares.forEach(square => {
+      square.addEventListener("dragstart", dragStart);
+      square.addEventListener("dragover", dragOver);
+      square.addEventListener("drop", dragDrop);
+      square.addEventListener("dragend", dragEnd);
+    });
+
+    function dragStart() {
+      colorBeingDragged = this.className;
+      squareIdBeingDragged = parseInt(this.id);
+    }
+
+    function dragOver(e) {
+      e.preventDefault();
+    }
+
+    function dragDrop() {
+      colorBeingReplaced = this.className;
+      squareIdBeingReplaced = parseInt(this.id);
+      squares[squareIdBeingDragged].className = colorBeingReplaced;
+      squares[squareIdBeingReplaced].className = colorBeingDragged;
+    }
+
+    function dragEnd() {
+      let validMoves = [
+        squareIdBeingDragged - 1,
+        squareIdBeingDragged + 1,
+        squareIdBeingDragged - width,
+        squareIdBeingDragged + width
+      ];
+
+      if (validMoves.includes(squareIdBeingReplaced)) {
+        checkMatches();
+      } else {
+        // Invalid move - revert
+        squares[squareIdBeingDragged].className = colorBeingDragged;
+        squares[squareIdBeingReplaced].className = colorBeingReplaced;
+      }
+    }
+
+    function checkMatches() {
+      // Horizontal match of 3
+      for (let i = 0; i < 64; i++) {
+        let rowEnd = i % width > 5;
+        if (rowEnd) continue;
+
+        let match3 = [i, i + 1, i + 2];
+        let color = squares[i].className;
+        if (match3.every(index => squares[index].className === color)) {
+          match3.forEach(index => squares[index].className = "");
+          score += 3;
+        }
+      }
+
+      // Vertical match of 3
+      for (let i = 0; i < 48; i++) {
+        let match3 = [i, i + width, i + width * 2];
+        let color = squares[i].className;
+        if (match3.every(index => squares[index].className === color)) {
+          match3.forEach(index => squares[index].className = "");
+          score += 3;
+        }
+      }
+
+      scoreDisplay.textContent = "Score: " + score;
+    }
+
+    function moveDown() {
+      for (let i = 0; i < 56; i++) {
+        if (squares[i + width].className === "") {
+          squares[i + width].className = squares[i].className;
+          squares[i].className = "";
+        }
+      }
+
+      for (let i = 0; i < 8; i++) {
+        if (squares[i].className === "") {
+          const randomColor = candies[Math.floor(Math.random() * candies.length)];
+          squares[i].className = "candy " + randomColor;
+        }
+      }
+    }
+
+    // Game loop
+    setInterval(() => {
+      moveDown();
+      checkMatches();
+    }, 100);
+  </script>
+
+</body>
+</html>
